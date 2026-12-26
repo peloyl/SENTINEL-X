@@ -45,5 +45,62 @@ def test_model_train_and_shap(tmp_path):
     from src.models.predict import Predictor; from src.explainability.shap_explainer import ShapExplainer
     import pandas as pd
     p=Predictor(tmp_path/"sentinelx_xgb.joblib"); s=p.score(df.iloc[0].to_dict()); assert 0<=s<=1
+    batch=p.score_batch(df.head(5)); assert len(batch)==5 and abs(float(batch[0])-s)<1e-9
     X,_=p.pre.transform(pd.DataFrame([df.iloc[0].to_dict()])); res=ShapExplainer(p.model,p.features).explain(X[p.features])
     assert len(res["contributions"])==len(p.features)
+
+
+def test_pydantic_settings():
+    from src.config import get_settings
+    cfg = get_settings()
+    assert cfg.project.name == "SENTINEL-X"
+    assert cfg.risk.weights.model + cfg.risk.weights.rule + cfg.risk.weights.velocity > 0
+
+
+def test_risk_renormalization_when_velocity_unavailable():
+    res = aggregate(0.8, 0.4, 0.0, weights=(0.6, 0.2, 0.2), velocity_available=False)
+    assert res["velocity_available"] is False
+    assert abs(res["weights"]["velocity"]) < 1e-9
+    assert abs(res["weights"]["model"] - 0.75) < 1e-9
+    assert abs(res["final_score"] - 0.7) < 1e-9
+
+
+def test_audit_hash_chain_and_tamper_detection(tmp_path):
+    db_path = tmp_path / "audit.db"
+    db = AuditDB(db_path)
+    db.save_decision(1, "Confirm Fraud", "HIGH", "first")
+    db.save_decision(2, "Mark as Legitimate", "LOW", "second")
+    res = db.verify_audit_chain()
+    assert res["valid"] is True and res["total_events"] == 2
+    import sqlite3
+    with sqlite3.connect(db_path) as c:
+        c.execute("UPDATE audit_events SET detail='tampered' WHERE id=1")
+    tampered = db.verify_audit_chain()
+    assert tampered["valid"] is False and tampered["broken_at_id"] == 1
+
+
+def test_drift_psi_and_report():
+    import numpy as np
+    from src.monitoring.drift import psi, drift_report
+    rng = np.random.default_rng(0)
+    ref = pd.DataFrame({"Amount": rng.normal(100, 10, 500)})
+    same = pd.DataFrame({"Amount": rng.normal(100, 10, 500)})
+    shifted = pd.DataFrame({"Amount": rng.normal(200, 10, 500)})
+    assert psi(ref["Amount"].values, same["Amount"].values) < 0.1
+    assert psi(ref["Amount"].values, shifted["Amount"].values) > 0.25
+    rep = drift_report(ref, shifted, ["Amount"])
+    assert rep[0]["status"] == "significant"
+
+
+def test_rule_engine_edge_cases(tmp_path):
+    rules_file = tmp_path / "rules.yaml"
+    rules_file.write_text(
+        "version: v-test\nrules:\n"
+        "  - id: R_BETWEEN\n    feature: hour\n    condition: between\n    threshold: [0, 5]\n    severity: 0.5\n    template: 'h={value}'\n"
+        "  - id: R_DISABLED\n    feature: Amount\n    condition: '>'\n    threshold: 1\n    severity: 1.0\n    enabled: false\n    template: 'a={value}'\n"
+    )
+    e = RuleEngine(rules_file)
+    r1 = e.evaluate({"hour": 3, "Amount": 100})
+    assert len(r1["triggered"]) == 1 and r1["triggered"][0]["rule_id"] == "R_BETWEEN"
+    r2 = e.evaluate({"hour": None, "Amount": 100})
+    assert r2["score"] == 0.0 and r2["triggered"] == []
