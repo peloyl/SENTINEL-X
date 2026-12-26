@@ -21,7 +21,7 @@ class AuditDB:
         self._init()
 
     def _conn(self):
-        conn = sqlite3.connect(self.path)
+        conn = sqlite3.connect(self.path, timeout=10.0)
         conn.execute("PRAGMA journal_mode=WAL;")
         return conn
 
@@ -52,6 +52,7 @@ class AuditDB:
 
     def save_decision(self, tx_id, action, previous_risk, comment=""):
         ts = _now()
+        comment = comment or ""
         with self._conn() as c:
             c.execute(
                 "INSERT INTO analyst_decisions(transaction_id,action,previous_risk,comment,created_at) VALUES(?,?,?,?,?)",

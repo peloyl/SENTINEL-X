@@ -104,3 +104,32 @@ def test_rule_engine_edge_cases(tmp_path):
     assert len(r1["triggered"]) == 1 and r1["triggered"][0]["rule_id"] == "R_BETWEEN"
     r2 = e.evaluate({"hour": None, "Amount": 100})
     assert r2["score"] == 0.0 and r2["triggered"] == []
+
+
+def test_edge_case_bugfixes(tmp_path):
+    import math
+    import numpy as np
+    from src.monitoring.drift import psi
+    from src.models.train import train_all
+    from src.models.predict import Predictor
+
+    # 1. Preprocessor on single-row DataFrame should not produce NaN amount_std_
+    single = generate_synthetic_demo(100).iloc[:1]
+    pre = Preprocessor().fit(single)
+    assert not math.isnan(pre.amount_std_) and pre.amount_std_ == 1.0
+
+    # 2. psi on empty arrays should return 0.0 without IndexError
+    assert psi(np.array([]), np.array([1.0, 2.0])) == 0.0
+    assert psi(np.array([1.0, 2.0]), np.array([])) == 0.0
+
+    # 3. AuditDB.save_decision with comment=None should keep hash chain valid
+    db = AuditDB(tmp_path / "none_comment.db")
+    db.save_decision(10, "Escalate for Review", "MEDIUM", None)
+    assert db.verify_audit_chain()["valid"] is True
+
+    # 4. Predictor.score_batch on empty DataFrame should return empty array
+    df = generate_synthetic_demo(500)
+    train_all(df, tmp_path / "m")
+    p = Predictor(tmp_path / "m/sentinelx_xgb.joblib")
+    empty_scores = p.score_batch(df.iloc[0:0])
+    assert len(empty_scores) == 0

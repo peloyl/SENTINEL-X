@@ -121,6 +121,7 @@ def train_all(df, out_dir: Path, seed: int | None = None, use_smote: bool = Fals
     cal_te = _apply_calibrator(calibrator, raw_te)
 
     thr = pick_threshold(yva, cal_va)
+    lr_thr = pick_threshold(yva, lr.predict_proba(Xva)[:, 1])
     model_version = cfg.project.model_version
     report = {
         "dataset_rows": int(len(df)),
@@ -130,7 +131,7 @@ def train_all(df, out_dir: Path, seed: int | None = None, use_smote: bool = Fals
         "scale_pos_weight": spw,
         "calibrated": calibrator is not None,
         "chosen_threshold": thr,
-        "logistic_regression_test": evaluate(yte, lr.predict_proba(Xte)[:, 1], thr),
+        "logistic_regression_test": evaluate(yte, lr.predict_proba(Xte)[:, 1], lr_thr),
         "xgboost_valid": evaluate(yva, cal_va, thr),
         "xgboost_test": evaluate(yte, cal_te, thr),
         "features": MODEL_FEATURES,

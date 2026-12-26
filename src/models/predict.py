@@ -18,6 +18,8 @@ class Predictor:
         self.version = b.get("version", "unknown")
 
     def score_batch(self, df: pd.DataFrame) -> np.ndarray:
+        if len(df) == 0:
+            return np.array([], dtype=float)
         X, _ = self.pre.transform(df)
         probs = self.model.predict_proba(X[self.features])[:, 1]
         if self.calibrator is not None:

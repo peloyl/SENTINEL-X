@@ -70,7 +70,7 @@ else:
 
 
 @st.cache_data
-def scored_sample(n=2000):
+def scored_sample(n=2000, model_version="none"):
     if pred is None:
         return None
     from src.risk.engine import aggregate
@@ -95,7 +95,7 @@ def scored_sample(n=2000):
     return sample
 
 
-scored = scored_sample()
+scored = scored_sample(model_version=pred.version if pred is not None else "none")
 
 # Top Command Bar
 model_badge = pred.version if pred is not None else "NO MODEL"
@@ -272,20 +272,22 @@ elif page == "Transaction Investigation":
         X, _ = pred.pre.transform(pd.DataFrame([row]))
         expl = get_explainer(pred.model, tuple(pred.features))
         res = expl.explain(X[pred.features])
-        contrib = pd.DataFrame(res["contributions"]).head(12).iloc[::-1]
-        contrib["direction"] = contrib["shap_value"].apply(
-            lambda x: "Increases Risk" if x >= 0 else "Decreases Risk"
-        )
-        fig_shap = px.bar(
-            contrib,
-            x="shap_value",
-            y="feature",
-            orientation="h",
-            color="direction",
-            color_discrete_map={"Increases Risk": "#ef4444", "Decreases Risk": "#38bdf8"},
-            title=f"SHAP Feature Contributions ({res['method']})",
-        )
-        st.plotly_chart(style_plotly(fig_shap, height=380), use_container_width=True)
+        contrib = pd.DataFrame(res["contributions"]).head(12)
+        if not contrib.empty:
+            contrib = contrib.iloc[::-1].copy()
+            contrib["direction"] = contrib["shap_value"].apply(
+                lambda x: "Increases Risk" if x >= 0 else "Decreases Risk"
+            )
+            fig_shap = px.bar(
+                contrib,
+                x="shap_value",
+                y="feature",
+                orientation="h",
+                color="direction",
+                color_discrete_map={"Increases Risk": "#ef4444", "Decreases Risk": "#38bdf8"},
+                title=f"SHAP Feature Contributions ({res['method']})",
+            )
+            st.plotly_chart(style_plotly(fig_shap, height=380), use_container_width=True)
         st.caption("SHAP values are model contributions, not probabilities or causal explanations.")
 
         # Human-Readable Reasoning Card
@@ -319,7 +321,7 @@ elif page == "Analyst Workflow":
     col_a, col_b = st.columns([1, 2])
     with col_a:
         tx = st.number_input("Transaction ID / index", 0, len(df) - 1, 0)
-        prev = "UNKNOWN" if scored is None or int(tx) >= len(scored) else str(scored.iloc[int(tx)]["risk_level"])
+        prev = str(scored.loc[int(tx), "risk_level"]) if scored is not None and int(tx) in scored.index else "UNKNOWN"
         st.markdown(f'Previous assessment: <span class="sx-badge sx-badge-{prev if prev in RISK_COLORS else "LOW"}">{prev}</span>', unsafe_allow_html=True)
         action = st.selectbox("Action", ["Mark as Legitimate", "Confirm Fraud", "Escalate for Review"])
         comment = st.text_input("Analyst note (optional)")
