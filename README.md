@@ -11,14 +11,14 @@ Fraud is rare (~0.2-0.4%), costly, and black-box model scores alone do not help 
 
 ## Key Features
 - Time-aware training, leakage-safe preprocessing, Logistic Regression baseline vs XGBoost primary
-- PR-AUC-first evaluation, validation-chosen threshold, scale_pos_weight (SMOTE optional experiment)
+- PR-AUC-first evaluation, validation-set Platt probability calibration, F1 or cost-sensitive thresholding, `scale_pos_weight` (SMOTE optional experiment)
 - SHAP local/global explanations (kept separate from behavioral evidence)
-- YAML rule engine + deterministic reasoning engine (no LLM, no paid API)
-- Hybrid risk: 0.6*model + 0.2*rule + 0.2*velocity (configurable, not validated optima)
-- 5-page Streamlit dashboard, analyst workflow persisted in SQLite, audit export, PSI drift monitoring
+- YAML rule engine + deterministic reasoning engine (no LLM, no paid API) + Pydantic-validated configuration (`src/config.py`)
+- Hybrid risk: `0.6*model + 0.2*rule + 0.2*velocity` (configurable, with automatic weight re-normalization when velocity is unavailable)
+- Redesigned 5-page Streamlit dashboard (SOC dark theme, risk gauge, two-tone SHAP, in-app PSI drift monitoring), SQLite WAL + SHA-256 hash-chained audit log, Docker & CI support
 
 ## Tech Stack
-Python 3.11+, pandas, NumPy, scikit-learn, XGBoost, SHAP, imbalanced-learn, Streamlit, Plotly, SQLite, YAML, pytest.
+Python 3.12 (3.11+), pandas, NumPy, scikit-learn, XGBoost, SHAP, imbalanced-learn, Pydantic, Streamlit, Plotly, SQLite, PyYAML, Docker, pytest, ruff.
 
 ## Architecture
 See `docs/architecture.md`.
@@ -44,8 +44,15 @@ python scripts/train_model.py          # writes models/*.joblib + models/evaluat
 streamlit run app/main.py
 ```
 
-## Tests
+Or with Docker:
 ```bash
+docker build -t sentinel-x .
+docker run -p 8501:8501 sentinel-x
+```
+
+## Tests & Lint
+```bash
+ruff check src app tests --select E9,F63,F7,F82
 pytest -q
 ```
 
@@ -71,10 +78,10 @@ Actual screenshots of the running dashboard (synthetic demo data, labeled in-app
 ![Audit Logs](docs/images/audit_logs.png)
 
 ## Limitations
-See `docs/limitations.md` - including: no real IP/device/geo/90-day history in the source dataset, synthetic demo labeling, non-validated risk weights, application-level (not tamper-proof) audit.
+See `docs/limitations.md` - including: no real IP/device/geo/90-day history in the source dataset, synthetic demo labeling, non-validated risk weights, application-level (not regulatory-certified) audit.
 
 ## Roadmap
-IEEE-CIS migration, per-user velocity on real histories, calibration, LightGBM comparison, verified-feedback retraining pipeline.
+IEEE-CIS migration, per-user velocity on real histories, FastAPI serving endpoint, LightGBM comparison, verified-feedback retraining pipeline.
 
 ## License
 MIT (see LICENSE).
