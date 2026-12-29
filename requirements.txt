@@ -1,7 +1,7 @@
 # Pinned to the exact versions the test suite and CI were verified with.
 pandas==3.1.1
 numpy==2.5.5
-scikit-learn==1.9.1
+scikit-learn==1.10.0
 xgboost==3.4.1
 shap==0.54.1
 imbalanced-learn==0.14.2
