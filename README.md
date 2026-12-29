@@ -18,7 +18,7 @@ Fraud is rare (~0.2-0.4%), costly, and black-box model scores alone do not help 
 - Redesigned 5-page Streamlit dashboard (SOC dark theme, risk gauge, two-tone SHAP, in-app PSI drift monitoring), SQLite WAL + SHA-256 hash-chained audit log, Docker & CI support
 
 ## Tech Stack
-Python 3.12 (3.11+), pandas, NumPy, scikit-learn, XGBoost, SHAP, imbalanced-learn, Pydantic, Streamlit, Plotly, SQLite, PyYAML, Docker, pytest, ruff.
+Python 3.12 (3.11+), pandas, NumPy, scikit-learn, XGBoost, SHAP, imbalanced-learn, Pydantic, FastAPI, Uvicorn, Streamlit, Plotly, SQLite, PyYAML, Docker, pytest, ruff.
 
 ## Architecture
 See `docs/architecture.md`.
@@ -50,9 +50,15 @@ docker build -t sentinel-x .
 docker run -p 8501:8501 sentinel-x
 ```
 
+## Run REST API (FastAPI)
+```bash
+uvicorn api.main:app --reload
+```
+Interactive Swagger docs are served at `/docs` (`GET /health`, `POST /score`, `POST /explain`, `POST /decision`, `POST /feedback`, `GET /audit/verify`).
+
 ## Tests & Lint
 ```bash
-ruff check src app tests --select E9,F63,F7,F82
+ruff check src app api tests --select E9,F63,F7,F82
 pytest -q
 ```
 
@@ -81,7 +87,7 @@ Actual screenshots of the running dashboard (synthetic demo data, labeled in-app
 See `docs/limitations.md` - including: no real IP/device/geo/90-day history in the source dataset, synthetic demo labeling, non-validated risk weights, application-level (not regulatory-certified) audit.
 
 ## Roadmap
-IEEE-CIS migration, per-user velocity on real histories, FastAPI serving endpoint, LightGBM comparison, verified-feedback retraining pipeline.
+IEEE-CIS migration, per-user velocity on real histories, LightGBM comparison, verified-feedback retraining pipeline.
 
 ## License
 MIT (see LICENSE).
