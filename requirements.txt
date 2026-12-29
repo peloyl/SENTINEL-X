@@ -1,5 +1,5 @@
 # Pinned to the exact versions the test suite and CI were verified with.
-pandas==3.1.1
+pandas==3.1.2
 numpy==2.5.5
 scikit-learn==1.9.1
 xgboost==3.4.1
