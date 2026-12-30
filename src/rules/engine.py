@@ -1,6 +1,9 @@
 
-import yaml
 from pathlib import Path
+
+import yaml
+
+
 class RuleEngine:
     def __init__(self, rules_path):
         cfg=yaml.safe_load(Path(rules_path).read_text()); self.version=cfg.get("version","rules-v1"); self.rules=[r for r in cfg["rules"] if r.get("enabled",True)]
