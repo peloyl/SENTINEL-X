@@ -1,5 +1,43 @@
-# Ruff configuration. Packaging metadata lives here too (added separately);
-# this section is the single source of truth for lint rules in CI.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinel-x"
+version = "1.0.0"
+description = "Explainable fraud-detection MVP (synthetic demo data only; not real-world performance)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Mirrored unpinned from the pinned requirements.txt, which remains the
+# exact-version source CI and the test suite are verified with.
+dependencies = [
+    "pandas",
+    "numpy",
+    "scikit-learn",
+    "xgboost",
+    "shap",
+    "imbalanced-learn",
+    "streamlit",
+    "plotly",
+    "PyYAML",
+    "pydantic",
+    "joblib",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "ruff==0.17.8"]
+
+[tool.setuptools.packages.find]
+include = ["src*", "app*", "api*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# Ruff configuration: single source of truth for lint rules in CI.
 [tool.ruff]
 target-version = "py311"
 
