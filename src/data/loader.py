@@ -1,7 +1,10 @@
 
 """Data loading & validation. Real Kaggle file if present, else clearly-labeled SYNTHETIC demo."""
 from pathlib import Path
-import numpy as np, pandas as pd
+
+import numpy as np
+import pandas as pd
+
 FEATURES = [f"V{i}" for i in range(1,29)]
 COLUMNS = ["Time"]+FEATURES+["Amount","Class"]
 
@@ -21,7 +24,7 @@ def validate(df: pd.DataFrame) -> dict:
             f"Class must contain only 0 (legitimate) and 1 (fraud); "
             f"found unexpected value(s): {invalid_classes}"
         )
-    return {"rows": int(len(df)), "missing_values": int(df.isna().sum().sum()),
+    return {"rows": len(df), "missing_values": int(df.isna().sum().sum()),
             "duplicates": int(df.duplicated().sum()),
             "fraud_rate": float(df["Class"].mean()) if len(df) else 0.0,
             "class_counts": {int(k): int(v) for k,v in df["Class"].value_counts().sort_index().items()}}

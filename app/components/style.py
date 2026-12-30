@@ -1,6 +1,5 @@
 import streamlit as st
 
-
 RISK_COLORS = {
     "HIGH": "#ef4444",
     "MEDIUM": "#f59e0b",

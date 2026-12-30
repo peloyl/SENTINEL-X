@@ -1,5 +1,8 @@
 
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
+
+
 def psi(expected, actual, bins=10):
     """Population Stability Index. Data drift only - NOT concept drift."""
     if len(expected) == 0 or len(actual) == 0:

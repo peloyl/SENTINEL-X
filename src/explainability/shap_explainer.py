@@ -1,12 +1,16 @@
 
 import numpy as np
+
+
 class ShapExplainer:
     """SHAP TreeExplainer for XGBoost; falls back to model feature_importances_ ranking if SHAP unavailable.
     SHAP values are model contributions, NOT probabilities and NOT causal explanations."""
     def __init__(self, model, feature_names):
         self.model=model; self.features=feature_names; self._explainer=None
         try:
-            import shap; self._explainer=shap.TreeExplainer(model)
+            import shap
+
+            self._explainer = shap.TreeExplainer(model)
         except Exception: self._explainer=None
     def explain(self, X_row):
         if self._explainer is not None:
