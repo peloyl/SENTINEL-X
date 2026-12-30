@@ -1,21 +1,22 @@
 
 import json
-import joblib
 from pathlib import Path
+
+import joblib
 import numpy as np
-import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
-    roc_auc_score,
+    confusion_matrix,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
-    confusion_matrix,
+    roc_auc_score,
 )
 from xgboost import XGBClassifier
+
 from src.config import get_settings
-from src.features.engineering import Preprocessor, MODEL_FEATURES
+from src.features.engineering import MODEL_FEATURES, Preprocessor
 
 
 def split_time_aware(df, test_size=0.2, valid_size=0.2, seed=42):
@@ -124,10 +125,10 @@ def train_all(df, out_dir: Path, seed: int | None = None, use_smote: bool = Fals
     lr_thr = pick_threshold(yva, lr.predict_proba(Xva)[:, 1])
     model_version = cfg.project.model_version
     report = {
-        "dataset_rows": int(len(df)),
-        "train_rows": int(len(train)),
-        "valid_rows": int(len(valid)),
-        "test_rows": int(len(test)),
+        "dataset_rows": len(df),
+        "train_rows": len(train),
+        "valid_rows": len(valid),
+        "test_rows": len(test),
         "scale_pos_weight": spw,
         "calibrated": calibrator is not None,
         "chosen_threshold": thr,
