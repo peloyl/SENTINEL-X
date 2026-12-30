@@ -1,0 +1,17 @@
+# Ruff configuration (lint job in .github/workflows/tests.yml).
+# Packaging metadata lives in this file too; see the build/pyproject PR.
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "RUF046"]
+ignore = [
+    # Existing modules use compact one-line style in a few places;
+    # E501 would force a large reformat with no behaviour change.
+    "E501",
+    # Semicolons separate short statements in legacy modules.
+    "E702",
+    # Compact one-line if/with bodies are the existing house style.
+    "E701",
+]
