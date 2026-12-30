@@ -1,13 +1,16 @@
 
-import pandas as pd, pytest
-from src.data.loader import generate_synthetic_demo, validate
-from src.features.engineering import Preprocessor, MODEL_FEATURES
-from src.rules.engine import RuleEngine
-from src.risk.engine import aggregate
-from src.velocity.engine import VelocityEngine
-from src.reasoning.engine import generate_reasoning
-from src.audit.db import AuditDB
 from pathlib import Path
+
+import pandas as pd
+
+from src.audit.db import AuditDB
+from src.data.loader import generate_synthetic_demo, validate
+from src.features.engineering import MODEL_FEATURES, Preprocessor
+from src.reasoning.engine import generate_reasoning
+from src.risk.engine import aggregate
+from src.rules.engine import RuleEngine
+from src.velocity.engine import VelocityEngine
+
 ROOT=Path(__file__).resolve().parents[1]
 
 def test_validation_and_demo_labels():
@@ -42,8 +45,10 @@ def test_model_train_and_shap(tmp_path):
     from src.models.train import train_all
     df=generate_synthetic_demo(6000); rep=train_all(df, tmp_path)
     assert rep["xgboost_test"]["pr_auc"]>0.5
-    from src.models.predict import Predictor; from src.explainability.shap_explainer import ShapExplainer
     import pandas as pd
+
+    from src.explainability.shap_explainer import ShapExplainer
+    from src.models.predict import Predictor
     p=Predictor(tmp_path/"sentinelx_xgb.joblib"); s=p.score(df.iloc[0].to_dict()); assert 0<=s<=1
     batch=p.score_batch(df.head(5)); assert len(batch)==5 and abs(float(batch[0])-s)<1e-9
     X,_=p.pre.transform(pd.DataFrame([df.iloc[0].to_dict()])); res=ShapExplainer(p.model,p.features).explain(X[p.features])
@@ -81,7 +86,8 @@ def test_audit_hash_chain_and_tamper_detection(tmp_path):
 
 def test_drift_psi_and_report():
     import numpy as np
-    from src.monitoring.drift import psi, drift_report
+
+    from src.monitoring.drift import drift_report, psi
     rng = np.random.default_rng(0)
     ref = pd.DataFrame({"Amount": rng.normal(100, 10, 500)})
     same = pd.DataFrame({"Amount": rng.normal(100, 10, 500)})
@@ -108,10 +114,12 @@ def test_rule_engine_edge_cases(tmp_path):
 
 def test_edge_case_bugfixes(tmp_path):
     import math
+
     import numpy as np
-    from src.monitoring.drift import psi
-    from src.models.train import train_all
+
     from src.models.predict import Predictor
+    from src.models.train import train_all
+    from src.monitoring.drift import psi
 
     # 1. Preprocessor on single-row DataFrame should not produce NaN amount_std_
     single = generate_synthetic_demo(100).iloc[:1]
