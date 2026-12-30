@@ -1,6 +1,8 @@
 
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
 from sklearn.preprocessing import StandardScaler
+
 FEATURES=[f"V{i}" for i in range(1,29)]
 
 def add_features(df: pd.DataFrame) -> pd.DataFrame:
