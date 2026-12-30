@@ -1,16 +1,16 @@
 
 import hashlib
 import sqlite3
+from datetime import UTC, datetime
 from pathlib import Path
-from datetime import datetime, timezone
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _compute_hash(prev_hash: str, tx_id: int, event: str, detail: str, created_at: str) -> str:
-    payload = f"{prev_hash}|{tx_id}|{event}|{detail}|{created_at}".encode("utf-8")
+    payload = f"{prev_hash}|{tx_id}|{event}|{detail}|{created_at}".encode()
     return hashlib.sha256(payload).hexdigest()
 
 
