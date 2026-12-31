@@ -1,4 +1,5 @@
 
+import csv
 import hashlib
 import sqlite3
 from datetime import UTC, datetime
@@ -116,3 +117,41 @@ class AuditDB:
                     "SELECT COUNT(*) FROM analyst_decisions WHERE action='Escalate for Review'"
                 ).fetchone()[0],
             }
+
+    # Tables that may be exported; whitelist keeps export_csv from becoming
+    # an arbitrary-SQL surface.
+    EXPORTABLE_TABLES = (
+        "transactions",
+        "predictions",
+        "analyst_decisions",
+        "audit_events",
+        "feedback",
+        "model_versions",
+    )
+
+    def export_csv(self, table, path) -> int:
+        """Export one whitelisted table to CSV, oldest first.
+
+        Returns the number of data rows written. The audit store is
+        application-level (hash-chained events), not tamper-proof storage.
+        """
+        if table not in self.EXPORTABLE_TABLES:
+            raise ValueError(
+                f"Table {table!r} is not exportable; "
+                f"choose one of {', '.join(self.EXPORTABLE_TABLES)}"
+            )
+        with self._conn() as c:
+            cursor = c.execute(f"SELECT * FROM {table} ORDER BY rowid ASC")
+            columns = [d[0] for d in cursor.description]
+            rows = cursor.fetchall()
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(columns)
+            writer.writerows(rows)
+        return len(rows)
+
+    def export_decisions_csv(self, path) -> int:
+        return self.export_csv("analyst_decisions", path)
+
+    def export_audit_events_csv(self, path) -> int:
+        return self.export_csv("audit_events", path)
