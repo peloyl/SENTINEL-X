@@ -1,0 +1,11 @@
+# Local lint gate matching CI: same pinned ruff, same config in
+# pyproject.toml. Install once with: pip install pre-commit && pre-commit install
+# (ruff-format is intentionally not enabled; the codebase keeps its
+# compact one-line style, see the ruff ignore list in pyproject.toml.)
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^(src|app|api|scripts|tests)/
