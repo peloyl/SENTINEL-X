@@ -1,5 +1,16 @@
 
+from typing import TypedDict
+
 from src.config import get_settings
+
+
+class RiskResult(TypedDict):
+    final_score: float
+    level: str
+    recommendation: str
+    components: dict[str, float]
+    weights: dict[str, float]
+    velocity_available: bool
 
 
 def aggregate(
@@ -9,7 +20,7 @@ def aggregate(
     weights: tuple[float, float, float] | None = None,
     thresholds: tuple[float, float] | None = None,
     velocity_available: bool = True,
-) -> dict:
+) -> RiskResult:
     cfg = get_settings().risk
     if weights is None:
         wm, wr, wv = cfg.weights.model, cfg.weights.rule, cfg.weights.velocity
