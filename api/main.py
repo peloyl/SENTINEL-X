@@ -163,6 +163,36 @@ def health(
     }
 
 
+@app.get("/health/deep")
+def health_deep(
+    pred: Predictor | None = Depends(get_predictor),
+    rule_engine: RuleEngine = Depends(get_rule_engine),
+    db: AuditDB = Depends(get_db),
+):
+    """Operator diagnostics beyond liveness: DB reachability, audit-chain
+    validity, rule count and versions. The demo flag is explicit so nobody
+    mistakes synthetic-demo scores for real-world performance."""
+    cfg = get_settings()
+    try:
+        chain = db.verify_audit_chain()
+        db_ok = True
+    except Exception:
+        chain = {"valid": False, "total_events": 0, "broken_at_id": None}
+        db_ok = False
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "synthetic_demo": True,
+        "project_version": cfg.project.version,
+        "model_loaded": pred is not None,
+        "model_version": pred.version if pred is not None else None,
+        "rules_version": rule_engine.version,
+        "rules_loaded": len(rule_engine.rules),
+        "database_reachable": db_ok,
+        "audit_chain_valid": chain["valid"],
+        "audit_events": chain["total_events"],
+    }
+
+
 @app.post("/score", response_model=ScoreResponse)
 def score_transaction(
     tx: TransactionRequest,
