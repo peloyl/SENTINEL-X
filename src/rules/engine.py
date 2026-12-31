@@ -3,10 +3,15 @@ from pathlib import Path
 
 import yaml
 
+from src.rules.validation import validate_rules_config
+
 
 class RuleEngine:
     def __init__(self, rules_path):
-        cfg=yaml.safe_load(Path(rules_path).read_text()); self.version=cfg.get("version","rules-v1"); self.rules=[r for r in cfg["rules"] if r.get("enabled",True)]
+        cfg=yaml.safe_load(Path(rules_path).read_text())
+        errors=validate_rules_config(cfg)
+        if errors: raise ValueError("Invalid rules config: "+"; ".join(errors))
+        self.version=cfg.get("version","rules-v1"); self.rules=[r for r in cfg["rules"] if r.get("enabled",True)]
     def evaluate(self, features: dict):
         triggered=[]; total=0.0
         for r in self.rules:
