@@ -94,8 +94,12 @@ def test_score_is_capped_at_one(tmp_path):
     assert result["score"] == 1.0
 
 
-def test_unknown_condition_does_not_trigger(tmp_path):
-    engine = _engine(tmp_path, """
+def test_unknown_condition_rejected_at_load(tmp_path):
+    # Unknown conditions used to silently never trigger; load-time
+    # validation (src/rules/validation.py) now rejects them outright.
+    import pytest
+    with pytest.raises(ValueError, match="unknown condition"):
+        _engine(tmp_path, """
         version: "test-v1"
         rules:
           - id: T007
@@ -106,7 +110,6 @@ def test_unknown_condition_does_not_trigger(tmp_path):
             enabled: true
             template: "x {value}"
         """)
-    assert engine.evaluate({"Amount": 100})["triggered"] == []
 
 
 def test_settings_load_with_expected_shape():
